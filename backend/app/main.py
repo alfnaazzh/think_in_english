@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from app.routers import vocabulary, idioms
+from app.routers import vocabulary, idioms, practice
 
 app = FastAPI(
     title="Think in English API",
@@ -9,6 +9,7 @@ app = FastAPI(
 
 app.include_router(vocabulary.router)
 app.include_router(idioms.router)
+app.include_router(practice.router)
 
 
 @app.get("/", tags=["Home"])
