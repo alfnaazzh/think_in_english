@@ -8,6 +8,8 @@ Mode = Literal["typing", "multiple_choice"]
 class QuestionRequest(BaseModel):
     category: Category
     mode: Mode
+    session_id: str | None = None
+    mistakes_only: bool = False
 
 
 class QuestionResponse(BaseModel):

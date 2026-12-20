@@ -8,6 +8,7 @@ from app.schemas.practice import (
 )
 
 from app.services.practice_service import (
+    start_session,
     generate_question,
     check_answer
 )
@@ -19,10 +20,21 @@ router = APIRouter(
 )
 
 
+@router.post("/session")
+def create_session():
+    return start_session()
+
+
 @router.post("/question", response_model=QuestionResponse)
 def create_question(data: QuestionRequest):
     try:
         return generate_question(data)
+
+    except KeyError:
+        raise HTTPException(
+            status_code=404,
+            detail="Session not found"
+        )
 
     except ValueError:
         raise HTTPException(

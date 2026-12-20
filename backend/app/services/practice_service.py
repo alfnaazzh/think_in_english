@@ -1,18 +1,35 @@
 import random
 from uuid import uuid4
+from threading import Lock
 
 from app.data.vocabulary import vocabulary
 from app.data.idioms import idioms
+
 from app.schemas.practice import (
-    Category,
     QuestionRequest,
     QuestionResponse,
     AnswerRequest,
     AnswerResponse
 )
 
+from app.services.progress_service import (
+    record_answer,
+    get_mistakes
+)
 
-pending_questions: dict[str, tuple[Category, str, str]] = {}
+
+pending_questions = {}
+sessions = {}
+practice_lock = Lock()
+
+
+def start_session():
+    session_id = str(uuid4())
+
+    with practice_lock:
+        sessions[session_id] = False
+
+    return {"session_id": session_id}
 
 
 def get_dataset(category):
@@ -34,51 +51,86 @@ def generate_options(answer, dataset):
 
 
 def generate_question(data: QuestionRequest) -> QuestionResponse:
-    dataset = get_dataset(data.category)
+    with practice_lock:
+        if data.session_id is not None:
+            if data.session_id not in sessions:
+                raise KeyError("Session not found")
 
-    if not dataset:
-        raise ValueError("No questions available")
+        dataset = get_dataset(data.category)
+        available_words = list(dataset.keys())
 
-    word = random.choice(list(dataset.keys()))
-    meaning = dataset[word]
+        if data.mistakes_only:
+            mistakes = get_mistakes()
 
-    question_id = str(uuid4())
+            available_words = [
+                word for word in available_words
+                if word in mistakes
+            ]
 
-    choices = []
+        if not available_words:
+            raise ValueError("No questions available")
 
-    if data.mode == "multiple_choice":
-        choices = generate_options(word, dataset)
+        word = random.choice(available_words)
+        meaning = dataset[word]
 
-    pending_questions[question_id] = (
-        data.category,
-        word,
-        meaning
-    )
+        question_id = str(uuid4())
 
-    return QuestionResponse(
-        question_id=question_id,
-        category=data.category,
-        mode=data.mode,
-        definition=meaning,
-        choices=choices
-    )
+        choices = []
+
+        if data.mode == "multiple_choice":
+            choices = generate_options(word, dataset)
+
+        pending_questions[question_id] = (
+            data.category,
+            word,
+            meaning,
+            data.session_id
+        )
+
+        return QuestionResponse(
+            question_id=question_id,
+            category=data.category,
+            mode=data.mode,
+            definition=meaning,
+            choices=choices
+        )
 
 
 def check_answer(data: AnswerRequest) -> AnswerResponse:
-    question = pending_questions.pop(data.question_id, None)
+    with practice_lock:
+        question = pending_questions.get(data.question_id)
 
-    if question is None:
-        raise KeyError("Question not found")
+        if question is None:
+            raise KeyError("Question not found")
 
-    category, word, meaning = question
+        category, word, meaning, session_id = question
 
-    user_answer = data.answer.strip().lower()
-    correct_answer = word.strip().lower()
+        user_answer = data.answer.strip().lower()
+        correct_answer = word.strip().lower()
 
-    return AnswerResponse(
-        category=category,
-        word=word,
-        meaning=meaning,
-        user_answer=data.answer,
-        correct=user_answer == correct_answer
-    )
+        is_correct = user_answer == correct_answer
+
+        new_session = (
+            session_id is None
+            or not sessions[session_id]
+        )
+
+        record_answer(
+            word=word,
+            meaning=meaning,
+            correct=is_correct,
+            new_session=new_session
+        )
+
+        if session_id is not None:
+            sessions[session_id] = True
+
+        pending_questions.pop(data.question_id)
+
+        return AnswerResponse(
+            category=category,
+            word=word,
+            meaning=meaning,
+            user_answer=data.answer,
+            correct=is_correct
+        )
