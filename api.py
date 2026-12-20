@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from vocabulary import vocabulary
 from idioms import idioms
 
@@ -8,33 +8,37 @@ app = FastAPI()
 def home():
     return {"message": "Welcome to Think In English"}
 
-@app.get("/vocabulary/{word}")
-def get_word(word: str):
-    word = word.strip().lower()
+@app.get("/vocabulary")
+def get_vocabulary(
+    search: str = "",
+    limit: int | None = Query(default=None, ge=1, le=100)
+):
+    search = search.strip().lower()
+    results = {}
 
-    if word not in vocabulary:
-        raise HTTPException(
-            status_code=404,
-            detail="Vocabulary not found"
-        )
+    for word, meaning in vocabulary.items():
+        if search in word.lower():
+            results[word] = meaning
 
-    return {
-        "word": word,
-        "meaning": vocabulary[word]
-    }
+    if limit is not None:
+        results = dict(list(results.items())[:limit])
+
+    return results
 
 
-@app.get("/idioms/{idiom}")
-def get_idiom(idiom: str):
-    idiom = idiom.strip().lower()
+@app.get("/idioms")
+def get_idiom(
+    search: str = "",
+    limit: int | None = Query(default=None, ge=1, le=100)
+):
+    search = search.strip().lower()
+    results = {}
 
-    if idiom not in idioms:
-        raise HTTPException(
-            status_code=404,
-            detail="Idiom not found"
-        )
-
-    return {
-        "idiom": idiom,
-        "meaning": idioms[idiom]
-    }
+    for idiom, meaning in idioms.items():
+        if search in idiom.lower():
+            results[idiom] = meaning
+    
+        if limit is not None:
+            results = dict(list(results.items())[:limit])
+    
+        return results
