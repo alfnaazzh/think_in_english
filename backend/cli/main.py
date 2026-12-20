@@ -1,7 +1,7 @@
 import random
 import json
-from vocabulary import vocabulary
-from idioms import idioms
+from app.data.vocabulary import vocabulary
+from app.data.idioms import idioms
 
 progress = {
     "sessions": 0,
