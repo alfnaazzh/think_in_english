@@ -5,3 +5,6 @@ progress.json
 .env
 node_modules/
 dist/
+
+.pytest_cache/
+*.json.tmp
