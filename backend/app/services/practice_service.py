@@ -1,21 +1,84 @@
+import random
+from uuid import uuid4
+
 from app.data.vocabulary import vocabulary
 from app.data.idioms import idioms
-from app.schemas.practice import AnswerRequest, AnswerResponse
+from app.schemas.practice import (
+    Category,
+    QuestionRequest,
+    QuestionResponse,
+    AnswerRequest,
+    AnswerResponse
+)
+
+
+pending_questions: dict[str, tuple[Category, str, str]] = {}
+
+
+def get_dataset(category):
+    if category == "vocabulary":
+        return vocabulary
+
+    return idioms
+
+
+def generate_options(answer, dataset):
+    words = list(dataset.keys())
+    words.remove(answer)
+
+    choices = random.sample(words, min(3, len(words)))
+    choices.append(answer)
+    random.shuffle(choices)
+
+    return choices
+
+
+def generate_question(data: QuestionRequest) -> QuestionResponse:
+    dataset = get_dataset(data.category)
+
+    if not dataset:
+        raise ValueError("No questions available")
+
+    word = random.choice(list(dataset.keys()))
+    meaning = dataset[word]
+
+    question_id = str(uuid4())
+
+    choices = []
+
+    if data.mode == "multiple_choice":
+        choices = generate_options(word, dataset)
+
+    pending_questions[question_id] = (
+        data.category,
+        word,
+        meaning
+    )
+
+    return QuestionResponse(
+        question_id=question_id,
+        category=data.category,
+        mode=data.mode,
+        definition=meaning,
+        choices=choices
+    )
 
 
 def check_answer(data: AnswerRequest) -> AnswerResponse:
-    dataset = vocabulary if data.category == "vocabulary" else idioms
+    question = pending_questions.pop(data.question_id, None)
 
-    word = data.word.strip().lower()
+    if question is None:
+        raise KeyError("Question not found")
+
+    category, word, meaning = question
+
     user_answer = data.answer.strip().lower()
+    correct_answer = word.strip().lower()
 
-    for key, meaning in dataset.items():
-        if key.lower() == word:
-            return AnswerResponse(
-                word=key,
-                meaning=meaning,
-                user_answer=data.answer,
-                correct=user_answer == key.lower()
-            )
-
-    raise KeyError("Word or idiom not found")
+    return AnswerResponse(
+        category=category,
+        word=word,
+        meaning=meaning,
+        user_answer=data.answer,
+        correct=user_answer == correct_answer
+    )

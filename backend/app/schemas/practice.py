@@ -1,14 +1,30 @@
 from pydantic import BaseModel
 from typing import Literal
 
+Category = Literal["vocabulary", "idioms"]
+Mode = Literal["typing", "multiple_choice"]
+
+
+class QuestionRequest(BaseModel):
+    category: Category
+    mode: Mode
+
+
+class QuestionResponse(BaseModel):
+    question_id: str
+    category: Category
+    mode: Mode
+    definition: str
+    choices: list[str]
+
 
 class AnswerRequest(BaseModel):
-    category: Literal["vocabulary", "idioms"]
-    word: str
+    question_id: str
     answer: str
 
 
 class AnswerResponse(BaseModel):
+    category: Category
     word: str
     meaning: str
     user_answer: str
