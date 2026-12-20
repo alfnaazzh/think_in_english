@@ -47,3 +47,4 @@ def get_progress():
 def get_mistakes():
     with progress_lock:
         return load_progress()["all_mistakes"]
+    
