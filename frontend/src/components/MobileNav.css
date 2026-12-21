@@ -1,0 +1,253 @@
+/* ==============================
+   FLOATING NAVIGATION
+================================= */
+
+.floating-nav {
+  position: fixed;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 50%;
+
+  transform: translateX(-50%);
+
+  width: calc(100% - 24px);
+  max-width: 620px;
+  height: 80px;
+
+  z-index: 100;
+
+  transition:
+    transform 400ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 300ms ease;
+}
+
+/* ==============================
+   WAVE BACKGROUND
+================================= */
+
+.nav-background {
+  position: absolute;
+  inset: 0;
+
+  overflow: hidden;
+  border-radius: 24px;
+
+  filter: drop-shadow(
+    0 8px 20px rgba(15, 23, 42, 0.16)
+  );
+
+  pointer-events: none;
+}
+
+.nav-left,
+.nav-right {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+
+  background: white;
+
+  transition:
+    width 450ms cubic-bezier(0.34, 1.1, 0.64, 1);
+}
+
+.nav-left {
+  left: 0;
+}
+
+.nav-right {
+  right: 0;
+}
+
+.nav-wave {
+  position: absolute;
+  top: 0;
+
+  width: 76px;
+  height: 80px;
+
+  transform: translateX(-50%);
+
+  transition:
+    left 450ms cubic-bezier(0.34, 1.1, 0.64, 1);
+}
+
+/* ==============================
+   NAVIGATION ITEMS
+================================= */
+
+.nav-items {
+  position: relative;
+
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+
+  width: 100%;
+  height: 100%;
+}
+
+.nav-item {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  background: transparent;
+  border: none;
+
+  color: #64748b;
+}
+
+.nav-icon {
+  position: absolute;
+  top: 5px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 48px;
+  height: 48px;
+
+  border-radius: 50%;
+
+  transition:
+    transform 450ms cubic-bezier(0.34, 1.3, 0.64, 1),
+    background-color 300ms,
+    color 300ms,
+    box-shadow 300ms;
+}
+
+.nav-label {
+  position: absolute;
+  bottom: 14px;
+
+  font-size: 11px;
+  font-weight: 500;
+
+  transition: color 250ms;
+}
+
+/* ==============================
+   ACTIVE NAVIGATION
+================================= */
+
+.nav-item.active .nav-icon {
+  transform: translateY(-29px);
+
+  background: #f2f7a0;
+  color: #2373f4;
+
+  box-shadow:
+    0 4px 14px rgba(35, 115, 244, 0.2);
+}
+
+.nav-item.active .nav-label {
+  color: #2373f4;
+  font-weight: 700;
+}
+
+.nav-item:not(.active):hover .nav-icon {
+  color: #2373f4;
+  transform: translateY(-3px);
+}
+
+/* ==============================
+   NAVIGATION COLLAPSE
+================================= */
+
+.navigation-shell.is-hidden .floating-nav {
+  transform: translate(
+    -50%,
+    calc(100% + 60px)
+  );
+
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ==============================
+   MINIMAL COLLAPSE BUTTON
+================================= */
+
+.nav-toggle {
+  position: fixed;
+
+  right: max(16px, calc(50% - 310px));
+
+  bottom: calc(
+    max(16px, env(safe-area-inset-bottom)) + 116px
+  );
+
+  z-index: 110;
+
+  display: grid;
+  place-items: center;
+
+  width: 34px;
+  height: 34px;
+
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+
+  background: white;
+  color: #64748b;
+
+  box-shadow:
+    0 2px 8px rgba(15, 23, 42, 0.06);
+
+  transition:
+    bottom 400ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+.nav-toggle:hover {
+  background: #f2f7a0;
+  color: #2373f4;
+}
+
+.navigation-shell.is-hidden .nav-toggle {
+  bottom: max(20px, env(safe-area-inset-bottom));
+}
+
+/* ==============================
+   RESPONSIVE DESIGN
+================================= */
+
+@media (min-width: 768px) {
+  .floating-nav {
+    bottom: 24px;
+  }
+
+  .nav-label {
+    font-size: 13px;
+  }
+
+  .nav-toggle {
+    bottom: 140px;
+  }
+}
+
+@media (max-width: 380px) {
+  .nav-label {
+    font-size: 10px;
+  }
+
+  .nav-icon {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+/* ==============================
+   ACCESSIBILITY
+================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-nav,
+  .floating-nav *,
+  .nav-toggle {
+    transition: none;
+  }
+}
